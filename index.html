@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>武将选择系统</title>
+    <style>
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .team-properties {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .team-properties-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            align-items: end;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .required {
+            color: #f44336;
+            margin-left: 2px;
+        }
+
+        .error-message {
+            color: #f44336;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .general-tabs {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .tab-button {
+            padding: 10px 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            background: #f5f5f5;
+            transition: all 0.3s;
+        }
+
+        .tab-button:hover {
+            background: #e0e0e0;
+        }
+
+        .tab-button.active {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+
+        .general-container {
+            display: none;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .general-container.active {
+            display: block;
+        }
+
+        .selection-display {
+            margin-bottom: 10px;
+        }
+
+        .select-btn {
+            background: #4CAF50;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .selected-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            background: #e8f5e9;
+            border: 1px solid #4CAF50;
+            border-radius: 4px;
+            margin-top: 5px;
+        }
+
+        .remove-btn {
+            cursor: pointer;
+            color: #f44336;
+            font-weight: bold;
+        }
+
+        .arm-type-ability-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .ability-btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .ability-btn[data-value="1"] { border-color: #f44336; color: #f44336; }
+        .ability-btn[data-value="2"] { border-color: #ff9800; color: #ff9800; }
+        .ability-btn[data-value="3"] { border-color: #2196f3; color: #2196f3; }
+        .ability-btn[data-value="4"] { border-color: #9e9e9e; color: #9e9e9e; }
+
+        .ability-btn[data-value="1"].selected { background: #f44336; color: white; }
+        .ability-btn[data-value="2"].selected { background: #ff9800; color: white; }
+        .ability-btn[data-value="3"].selected { background: #2196f3; color: white; }
+        .ability-btn[data-value="4"].selected { background: #9e9e9e; color: white; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 20px;
+            width: 80%;
+            max-width: 800px;
+            border-radius: 4px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close {
+            cursor: pointer;
+            font-size: 24px;
+        }
+
+        .modal-search {
+            margin-bottom: 10px;
+        }
+
+        .modal-search input {
+            width: 100%;
+            padding: 6px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .general-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 4px;
+            margin-bottom: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .general-item {
+            padding: 4px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 12px;
+        }
+
+        .general-item > div {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .general-item img {
+            width: 30px;
+            height: 30px;
+            border-radius: 3px;
+            margin-bottom: 2px;
+        }
+
+        .general-item .name {
+            font-weight: bold;
+            margin-bottom: 1px;
+            font-size: 11px;
+        }
+
+        .general-item .info {
+            font-size: 10px;
+            color: #666;
+            line-height: 1.2;
+        }
+
+        .general-item:hover {
+            background: #f5f5f5;
+            transform: translateY(-1px);
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .pagination button {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .pagination button:hover {
+            background: #f5f5f5;
+        }
+
+        button[type="submit"] {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 20px;
+        }
+
+        button[type="submit"]:hover {
+            background: #45a049;
+        }
+
+        /* 特技相关样式 */
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            padding: 10px;
+        }
+
+        .skill-item {
+            position: relative;
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .skill-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .skill-item.selected {
+            background-color: #e8f5e9;
+            border-color: #4CAF50;
+        }
+
+        .skill-selected-mark {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+
+        /* 兵书相关样式 */
+        .books-tabs, .skills-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+        }
+
+        .books-tab, .skills-tab {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            background: white;
+            transition: all 0.3s;
+        }
+
+        .books-tab:hover, .skills-tab:hover {
+            background: #f5f5f5;
+        }
+
+        .books-tab.active, .skills-tab.active {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+
+        /* 兵书列表样式 */
+        .books-section {
+            margin-bottom: 20px;
+        }
+
+        .books-section h4 {
+            margin: 0 0 10px 0;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+            color: #333;
+        }
+
+        .books-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .book-item {
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .book-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .book-item.selected {
+            background-color: #e8f5e9;
+            border-color: #4CAF50;
+        }
+
+        /* 模态框列表样式 */
+        .warbook-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .warbook-item {
+            border: 1px solid #ddd;
+            padding: 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .warbook-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .warbook-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab-btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            background: white;
+        }
+
+        .tab-btn.active {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+
+        /* 通用样式 */
+        .no-data {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .tactics-group, .books-group, .skills-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+
+        .arm-type-ability-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+
+        .arm-type-ability-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .ability-btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        /* 不同等级的颜色 */
+        .ability-btn[data-value="1"] { border-color: #f44336; color: #f44336; } /* S级 - 红色 */
+        .ability-btn[data-value="2"] { border-color: #ff9800; color: #ff9800; } /* A级 - 橙色 */
+        .ability-btn[data-value="3"] { border-color: #2196f3; color: #2196f3; } /* B级 - 蓝色 */
+        .ability-btn[data-value="4"] { border-color: #9e9e9e; color: #9e9e9e; } /* C级 - 灰色 */
+
+        /* 选中状态 */
+        .ability-btn[data-value="1"].selected { background: #f44336; color: white; }
+        .ability-btn[data-value="2"].selected { background: #ff9800; color: white; }
+        .ability-btn[data-value="3"].selected { background: #2196f3; color: white; }
+        .ability-btn[data-value="4"].selected { background: #9e9e9e; color: white; }
+
+        .attr-addition-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+
+        .attr-addition-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .attr-btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        /* 不同属性的颜色 */
+        .attr-btn[data-value="1"] { border-color: #f44336; color: #f44336; } /* 武力 - 红色 */
+        .attr-btn[data-value="2"] { border-color: #2196f3; color: #2196f3; } /* 智力 - 蓝色 */
+        .attr-btn[data-value="3"] { border-color: #4caf50; color: #4caf50; } /* 统率 - 绿色 */
+        .attr-btn[data-value="4"] { border-color: #ff9800; color: #ff9800; } /* 速度 - 橙色 */
+
+        /* 选中状态 */
+        .attr-btn[data-value="1"].selected { background: #f44336; color: white; }
+        .attr-btn[data-value="2"].selected { background: #2196f3; color: white; }
+        .attr-btn[data-value="3"].selected { background: #4caf50; color: white; }
+        .attr-btn[data-value="4"].selected { background: #ff9800; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>武将配置系统</h1>
+        
+        <form id="generalForm">
+            <div class="team-properties">
+                <div class="team-properties-grid">
+                    <div class="form-group">
+                        <label>队伍名称: <span class="required">*</span></label>
+                        <input type="text" id="teamName" placeholder="请输入队伍名称" required>
+                        <div class="error-message" id="teamNameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>选择兵种: <span class="required">*</span></label>
+                        <select id="armType" required>
+                            <option value="">请选择兵种</option>
+                            <option value="1">骑兵</option>
+                            <option value="2">盾兵</option>
+                            <option value="3">弓兵</option>
+                            <option value="4">枪兵</option>
+                            <option value="5">器械</option>
+                        </select>
+                        <div class="error-message" id="armTypeError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>选择势力: <span class="required">*</span></label>
+                        <select id="group" required>
+                            <option value="">请选择势力</option>
+                            <option value="1">魏国</option>
+                            <option value="2">蜀国</option>
+                            <option value="3">吴国</option>
+                            <option value="4">群雄</option>
+                        </select>
+                        <div class="error-message" id="groupError"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="general-tabs">
+                <div class="tab-button active" data-index="1">武将 1</div>
+                <div class="tab-button" data-index="2">武将 2</div>
+                <div class="tab-button" data-index="3">武将 3</div>
+            </div>
+
+            <div class="general-containers">
+                <div class="general-container active" data-index="1">
+                    <div class="form-group">
+                        <label>选择武将:</label>
+                        <div class="selection-display">
+                            <button id="selectGeneral1Btn" class="select-btn">选择武将</button>
+                            <div id="general1Display" class="selected-item" style="display: none;">
+                                <span class="item-name"></span>
+                                <span class="remove-btn" onclick="removeGeneral(1)">&times;</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tactics-group">
+                        <label>选择战法 (最多选择2个):</label>
+                        <div class="selection-display">
+                            <button id="selectTactic1_1Btn" class="select-btn">选择战法1</button>
+                            <div id="tactic1_1Display" class="selected-item" style="display: none;">
+                                <span class="item-name"></span>
+                                <span class="remove-btn" onclick="removeTactic(1, 1)">&times;</span>
+                            </div>
+                        </div>
+                        <div class="selection-display">
+                            <button id="selectTactic1_2Btn" class="select-btn">选择战法2</button>
+                            <div id="tactic1_2Display" class="selected-item" style="display: none;">
+                                <span class="item-name"></span>
+                                <span class="remove-btn" onclick="removeTactic(1, 2)">&times;</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="arm-type-ability-group">
+                        <label>选择兵种适性:</label>
+                        <div class="arm-type-ability-buttons">
+                            <button type="button" class="ability-btn" data-value="1">S级</button>
+                            <button type="button" class="ability-btn" data-value="2">A级</button>
+                            <button type="button" class="ability-btn" data-value="3">B级</button>
+                            <button type="button" class="ability-btn" data-value="4">C级</button>
+                            <input type="hidden" id="armTypeAbility1" value="">
+                        </div>
+                    </div>
+
+                    <div class="attr-addition-group">
+                        <label>选择属性加点:</label>
+                        <div class="attr-addition-buttons">
+                            <button type="button" class="attr-btn" data-value="1">武力</button>
+                            <button type="button" class="attr-btn" data-value="2">智力</button>
+                            <button type="button" class="attr-btn" data-value="3">统率</button>
+                            <button type="button" class="attr-btn" data-value="4">速度</button>
+                            <input type="hidden" id="attrAddition1" value="">
+                        </div>
+                    </div>
+
+                    <div class="books-group">
+                        <label>选择兵书:</label>
+                        <div class="books-tabs">
+                            <div class="books-tab" data-type="1">作战</div>
+                            <div class="books-tab" data-type="2">虚实</div>
+                            <div class="books-tab" data-type="3">军形</div>
+                            <div class="books-tab" data-type="4">九变</div>
+                            <div class="books-tab" data-type="5">始计</div>
+                            <div class="books-tab" data-type="6">用间</div>
+                        </div>
+                        <div class="books-content">
+                            <!-- 兵书内容将由 JavaScript 动态填充 -->
+                        </div>
+                    </div>
+
+                    <div class="skills-group">
+                        <label>选择特技:</label>
+                        <div class="skills-tabs">
+                            <div class="skills-tab" data-type="1">武器</div>
+                            <div class="skills-tab active" data-type="2">防具</div>
+                            <div class="skills-tab" data-type="3">坐骑</div>
+                            <div class="skills-tab" data-type="4">宝物</div>
+                        </div>
+                        <div class="skills-content">
+                            <!-- 特技内容将由 JavaScript 动态填充 -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="general-container" data-index="2">
+                    <div class="form-group">
+                        <label>选择武将:</label>
+                        <div class="selection-display">
+                            <button id="selectGeneral2Btn" class="select-btn">选择武将</button>
+                            <div id="general2Display" class="selected-item" style="display: none;">
+                                <span class="item-name"></span>
+                                <span class="remove-btn" onclick="removeGeneral(2)">&times;</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tactics-group">
+                        <label>选择战法 (最多选择2个):</label>
+                        <div class="selection-display">
+                            <button id="selectTactic2_1Btn" class="select-btn">选择战法1</button>
+                            <div id="tactic2_1Display" class="selected-item" style="display: none;">
+                                <span class="item-name"></span>
+                                <span class="remove-btn" onclick="removeTactic(2, 1)">&times;</span>
+                            </div>
+                        </div>
+                        <div class="selection-display">
+                            <button id="selectTactic2_2Btn" class="select-btn">选择战法2</button>
+                            <div id="tactic2_2Display" class="selected-item" style="display: none;">
+                                <span class="item-name"></span>
+                                <span class="remove-btn" onclick="removeTactic(2, 2)">&times;</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="arm-type-ability-group">
+                        <label>选择兵种适性:</label>
+                        <div class="arm-type-ability-buttons">
+                            <button type="button" class="ability-btn" data-value="1">S级</button>
+                            <button type="button" class="ability-btn" data-value="2">A级</button>
+                            <button type="button" class="ability-btn" data-value="3">B级</button>
+                            <button type="button" class="ability-btn" data-value="4">C级</button>
+                            <input type="hidden" id="armTypeAbility2" value="">
+                        </div>
+                    </div>
+
+                    <div class="attr-addition-group">
+                        <label>选择属性加点:</label>
+                        <div class="attr-addition-buttons">
+                            <button type="button" class="attr-btn" data-value="1">武力</button>
+                            <button type="button" class="attr-btn" data-value="2">智力</button>
+                            <button type="button" class="attr-btn" data-value="3">统率</button>
+                            <button type="button" class="attr-btn" data-value="4">速度</button>
+                            <input type="hidden" id="attrAddition2" value="">
+                        </div>
+                    </div>
+
+                    <div class="books-group">
+                        <label>选择兵书:</label>
+                        <div class="books-tabs">
+                            <div class="books-tab" data-type="1">作战</div>
+                            <div class="books-tab" data-type="2">虚实</div>
+                            <div class="books-tab" data-type="3">军形</div>
+                            <div class="books-tab" data-type="4">九变</div>
+                            <div class="books-tab" data-type="5">始计</div>
+                            <div class="books-tab" data-type="6">用间</div>
+                        </div>
+                        <div class="books-content">
+                            <!-- 兵书内容将由 JavaScript 动态填充 -->
+                        </div>
+                    </div>
+
+                    <div class="skills-group">
+                        <label>选择特技:</label>
+                        <div class="skills-tabs">
+                            <div class="skills-tab" data-type="1">武器</div>
+                            <div class="skills-tab active" data-type="2">防具</div>
+                            <div class="skills-tab" data-type="3">坐骑</div>
+                            <div class="skills-tab" data-type="4">宝物</div>
+                        </div>
+                        <div class="skills-content">
+                            <!-- 特技内容将由 JavaScript 动态填充 -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="general-container" data-index="3">
+                    <div class="form-group">
+                        <label>选择武将:</label>
+                        <div class="selection-display">
+                            <button id="selectGeneral3Btn" class="select-btn">选择武将</button>
+                            <div id="general3Display" class="selected-item" style="display: none;">
+                                <span class="item-name"></span>
+                                <span class="remove-btn" onclick="removeGeneral(3)">&times;</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tactics-group">
+                        <label>选择战法 (最多选择2个):</label>
+                        <div class="selection-display">
+                            <button id="selectTactic3_1Btn" class="select-btn">选择战法1</button>
+                            <div id="tactic3_1Display" class="selected-item" style="display: none;">
+                                <span class="item-name"></span>
+                                <span class="remove-btn" onclick="removeTactic(3, 1)">&times;</span>
+                            </div>
+                        </div>
+                        <div class="selection-display">
+                            <button id="selectTactic3_2Btn" class="select-btn">选择战法2</button>
+                            <div id="tactic3_2Display" class="selected-item" style="display: none;">
+                                <span class="item-name"></span>
+                                <span class="remove-btn" onclick="removeTactic(3, 2)">&times;</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="arm-type-ability-group">
+                        <label>选择兵种适性:</label>
+                        <div class="arm-type-ability-buttons">
+                            <button type="button" class="ability-btn" data-value="1">S级</button>
+                            <button type="button" class="ability-btn" data-value="2">A级</button>
+                            <button type="button" class="ability-btn" data-value="3">B级</button>
+                            <button type="button" class="ability-btn" data-value="4">C级</button>
+                            <input type="hidden" id="armTypeAbility3" value="">
+                        </div>
+                    </div>
+
+                    <div class="attr-addition-group">
+                        <label>选择属性加点:</label>
+                        <div class="attr-addition-buttons">
+                            <button type="button" class="attr-btn" data-value="1">武力</button>
+                            <button type="button" class="attr-btn" data-value="2">智力</button>
+                            <button type="button" class="attr-btn" data-value="3">统率</button>
+                            <button type="button" class="attr-btn" data-value="4">速度</button>
+                            <input type="hidden" id="attrAddition3" value="">
+                        </div>
+                    </div>
+
+                    <div class="books-group">
+                        <label>选择兵书:</label>
+                        <div class="books-tabs">
+                            <div class="books-tab" data-type="1">作战</div>
+                            <div class="books-tab" data-type="2">虚实</div>
+                            <div class="books-tab" data-type="3">军形</div>
+                            <div class="books-tab" data-type="4">九变</div>
+                            <div class="books-tab" data-type="5">始计</div>
+                            <div class="books-tab" data-type="6">用间</div>
+                        </div>
+                        <div class="books-content">
+                            <!-- 兵书内容将由 JavaScript 动态填充 -->
+                        </div>
+                    </div>
+
+                    <div class="skills-group">
+                        <label>选择特技:</label>
+                        <div class="skills-tabs">
+                            <div class="skills-tab" data-type="1">武器</div>
+                            <div class="skills-tab active" data-type="2">防具</div>
+                            <div class="skills-tab" data-type="3">坐骑</div>
+                            <div class="skills-tab" data-type="4">宝物</div>
+                        </div>
+                        <div class="skills-content">
+                            <!-- 特技内容将由 JavaScript 动态填充 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit">提交配置</button>
+        </form>
+    </div>
+    <div id="generalSelectModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>选择武将</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-search">
+                <input type="text" id="generalSearchInput" placeholder="输入武将姓名搜索...">
+            </div>
+            <div class="modal-body">
+                <div id="generalList" class="general-list"></div>
+                <div class="pagination">
+                    <button id="prevPage">上一页</button>
+                    <span id="currentPage">1</span> / <span id="totalPages">1</span>
+                    <button id="nextPage">下一页</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="tacticSelectModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>选择战法</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-search">
+                <input type="text" id="tacticSearchInput" placeholder="输入战法名称搜索...">
+            </div>
+            <div class="modal-body">
+                <div id="tacticList" class="general-list"></div>
+                <div class="pagination">
+                    <button id="tacticPrevPage">上一页</button>
+                    <span id="tacticCurrentPage">1</span> / <span id="tacticTotalPages">1</span>
+                    <button id="tacticNextPage">下一页</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="warbookSelectModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>选择兵书</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-search">
+                <div class="warbook-tabs">
+                    <button class="tab-btn active" data-type="1">作战</button>
+                    <button class="tab-btn" data-type="2">虚实</button>
+                    <button class="tab-btn" data-type="3">军形</button>
+                    <button class="tab-btn" data-type="4">九变</button>
+                    <button class="tab-btn" data-type="5">始计</button>
+                    <button class="tab-btn" data-type="6">用间</button>
+                </div>
+                <input type="text" id="warbookSearchInput" placeholder="输入兵书名称搜索...">
+            </div>
+            <div class="modal-body">
+                <div id="warbookList" class="warbook-list"></div>
+            </div>
+        </div>
+    </div>
+    <script src="main.js"></script>
+</body>
+</html> 
